@@ -57,6 +57,61 @@
     return node;
   }
 
+  function marketSignal(row) {
+    var growth = row.change_7d === null ? 0 : row.change_7d;
+    var tvl = row.tvl_usd;
+    if (growth >= 20 && tvl >= 100000000) return 'High momentum';
+    if (growth >= 5 && tvl >= 50000000) return 'Building momentum';
+    if (growth < -10) return 'Needs de-risking';
+    return 'Steady activity';
+  }
+
+  function concentrationLabel(rows) {
+    if (!rows.length) return 'No active concentration';
+    var top = rows.slice().sort(function (a, b) {
+      return b.implied_value_usd - a.implied_value_usd;
+    }).slice(0, 10);
+    var topValue = top.reduce(function (sum, row) {
+      return sum + row.implied_value_usd;
+    }, 0);
+    var allValue = rows.reduce(function (sum, row) {
+      return sum + row.implied_value_usd;
+    }, 0);
+    if (!allValue) return 'No active concentration';
+    return Math.round((topValue / allValue) * 100) + '% of visible value sits in the top ten';
+  }
+
+  function averageGrowth(rows) {
+    var known = rows.filter(function (row) {
+      return row.change_7d !== null;
+    });
+    if (!known.length) return 0;
+    return known.reduce(function (sum, row) {
+      return sum + row.change_7d;
+    }, 0) / known.length;
+  }
+
+  function insightPanel(list) {
+    var avg = averageGrowth(list);
+    var growing = list.filter(function (row) {
+      return row.change_7d !== null && row.change_7d >= 0;
+    }).length;
+    return el('section', { class: 'summary', 'aria-label': 'Board insights' },
+      el('div', { class: 'summary-item' },
+        el('span', { text: 'Visible protocols' }),
+        el('strong', { text: String(list.length) })
+      ),
+      el('div', { class: 'summary-item' },
+        el('span', { text: 'Positive 7d TVL' }),
+        el('strong', { text: growing + ' of ' + list.length })
+      ),
+      el('div', { class: 'summary-item' },
+        el('span', { text: 'Average 7d change' }),
+        el('strong', { class: avg >= 0 ? 'positive' : 'negative', text: (avg >= 0 ? '+' : '') + avg.toFixed(2) + '%' })
+      )
+    );
+  }
+
   // The farm plan is the same derivation main.ts writes to board.json: category, chains, TVL and age
   // decide the action, the capital, the hold and every cost and time. No name is special-cased.
   function chainOf(p) { return p.chains && p.chains.length > 0 ? p.chains[0] : 'its main chain'; }
@@ -211,6 +266,15 @@
         el('p', { text: 'Clear the search or pick another category to see the board again.' }),
         el('button', { class: 'button primary', type: 'button', text: 'Clear filters', onclick: function () { state.q = ''; state.category = 'all'; writeHash(); render(); } })
       ));
+    }
+
+    function replaceLegacyShell() {
+      var legacy = document.querySelector('.shell');
+      if (!legacy) return;
+      var hero = legacy.querySelector('.lede');
+      if (!hero) return;
+      var facts = legacy.querySelector('.facts');
+      if (facts) facts.parentElement.removeChild(facts);
     }
     var max = list[0].implied_value_usd || 1;
     var tbody = el('tbody');
