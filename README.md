@@ -9,3 +9,12 @@ MAKEFUN_OUTPUT_DIR=out node main.ts --input ../input/snapshot.json
 ```
 
 The generated dashboard is available in `out/dashboard/`.
+
+## Implementation notes
+
+- TVL, seven-day growth and protocol age feed the implied-value model.
+- The watchlist is always covered before the early-radar extension is added.
+- The dashboard keeps live-token protocols outside the pre-token ranking.
+- Search and category filters operate entirely in the browser.
+- Protocol detail includes the model inputs and a concrete farm sequence.
+- The entry writes only static data and copies no network resources.
