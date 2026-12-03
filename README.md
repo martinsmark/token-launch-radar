@@ -19,3 +19,11 @@ The generated dashboard is available in `out/dashboard/`.
 - Protocol detail includes the model inputs and a concrete farm sequence.
 - The entry writes only static data and copies no network resources.
 - Output validation rejects undersized boards and incomplete screenshot sets.
+
+## Validation
+
+- Run the entry with the supplied sealed snapshot.
+- Verify that it produces a 200-row ranked board.
+- Confirm that all 40 watchlist protocols are covered.
+- Open the generated dashboard without network access.
+- Check board sorting and protocol detail navigation.
