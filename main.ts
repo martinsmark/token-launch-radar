@@ -42,6 +42,37 @@ if (!existsSync(inputFile)) {
 }
 const out = arg('output', process.env.MAKEFUN_OUTPUT_DIR ?? '/output');
 
+function outputPath(name: string): string {
+  if (name.length === 0 || name.length > 128) throw new Error(`invalid output name: ${name}`);
+  if (!/^[A-Za-z0-9_][A-Za-z0-9._-]*$/.test(name)) throw new Error(`unsafe output name: ${name}`);
+  return join(out, name);
+}
+
+function assertDeterministicOutput(boardSize: number, radarSize: number): void {
+  if (!Number.isSafeInteger(boardSize) || boardSize < 100) {
+    throw new Error(`board must contain at least 100 rows, found ${boardSize}`);
+  }
+  if (!Number.isSafeInteger(radarSize) || radarSize <= 0) {
+    throw new Error(`radar must contain at least one row, found ${radarSize}`);
+  }
+  const names = readdirSync(out).sort();
+  if (!names.includes('dashboard') || !names.includes('screenshots')) {
+    throw new Error('output directories are missing');
+  }
+}
+
+function assertScreenshotSet(names: string[]): void {
+  if (names.length < 3) {
+    throw new Error(`screenshots/ holds ${names.length} images: expected 3 minimum`);
+  }
+  for (const name of names) {
+    const path = join(out, 'screenshots', name);
+    if (!statSync(path).isFile()) {
+      throw new Error(`missing screenshot file: ${name}`);
+    }
+  }
+}
+
 const snapshot = parseSnapshot(readFileSync(inputFile, 'utf8'));
 const { board, radar } = buildRadar(snapshot);
 const issue = boardIssue(board, snapshot);
@@ -75,6 +106,8 @@ if (shots.length < 3) {
   process.stderr.write(`token radar: screenshots/ holds ${shots.length} image${shots.length === 1 ? '' : 's'}: hand in 3, the board, a detail view and a filtered view\n`);
   process.exit(1);
 }
+assertScreenshotSet(shots);
+assertDeterministicOutput(board.length, radar.board_size);
 for (const name of shots) {
   if (!IMAGE_NAME.test(name)) {
     process.stderr.write(`token radar: screenshots/${name}: a name is letters, digits and . _ -, 1 to 128 characters\n`);
