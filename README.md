@@ -18,3 +18,4 @@ The generated dashboard is available in `out/dashboard/`.
 - Search and category filters operate entirely in the browser.
 - Protocol detail includes the model inputs and a concrete farm sequence.
 - The entry writes only static data and copies no network resources.
+- Output validation rejects undersized boards and incomplete screenshot sets.
